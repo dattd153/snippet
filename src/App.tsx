@@ -37,6 +37,7 @@ import { useNotes, Note } from './hooks/useNotes';
 import { useGamifiedTimer } from './hooks/useGamifiedTimer';
 import { useSchedule, CalendarEvent } from './hooks/useSchedule';
 import { useKanban, KanbanTask, Priority } from './hooks/useKanban';
+import { useSupabaseSync } from './hooks/useSupabaseSync';
 import { calculateDueDate, formatDateTime, getCalendarGrid, isSameDay } from './utils/dateUtils';
 
 export default function App() {
@@ -101,10 +102,7 @@ export default function App() {
   const [editTaskColumn, setEditTaskColumn] = useState('todo');
   
   // Values for placeholders, scoped by snippet ID: Record<snippetId, Record<variableName, value>>
-  const [placeholderValues, setPlaceholderValues] = useState<Record<string, Record<string, string>>>(() => {
-    const saved = localStorage.getItem('placeholderValues_v2');
-    return saved ? JSON.parse(saved) : {};
-  });
+  const [placeholderValues, setPlaceholderValues] = useSupabaseSync<Record<string, Record<string, string>>>('placeholderValues_v2', {});
   
   const [confirmDialog, setConfirmDialog] = useState<{
     isOpen: boolean;
@@ -117,11 +115,6 @@ export default function App() {
     message: '',
     onConfirm: () => {},
   });
-
-  // Save placeholder values to localStorage
-  useEffect(() => {
-    localStorage.setItem('placeholderValues_v2', JSON.stringify(placeholderValues));
-  }, [placeholderValues]);
 
   const filteredSnippets = useMemo(() => {
     return snippets.filter(s => {

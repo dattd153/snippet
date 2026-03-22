@@ -43,17 +43,18 @@ export function useSupabaseSync<T>(key: string, initialValue: T) {
   }, [key]);
 
   // Save data to both LocalStorage and Supabase
-  const saveData = async (newData: T) => {
-    setData(newData);
-    localStorage.setItem(key, JSON.stringify(newData));
-    
-    if (supabase) {
-      try {
-        await supabase.from('app_data').upsert({ key, value: newData });
-      } catch (err) {
-        console.error('Error saving to Supabase:', err);
+  const saveData = async (newData: T | ((prev: T) => T)) => {
+    setData((prev) => {
+      const valueToSave = typeof newData === 'function' ? (newData as (prev: T) => T)(prev) : newData;
+      localStorage.setItem(key, JSON.stringify(valueToSave));
+      
+      if (supabase) {
+        supabase.from('app_data').upsert({ key, value: valueToSave }).then(({ error }) => {
+          if (error) console.error('Error saving to Supabase:', error);
+        });
       }
-    }
+      return valueToSave;
+    });
   };
 
   return [data, saveData, isLoaded] as const;
